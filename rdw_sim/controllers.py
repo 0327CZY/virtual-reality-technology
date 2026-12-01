@@ -232,6 +232,23 @@ def _toward_gains(direction: Point, heading: float, virtual_turn: float,
     return gain, 1.0, curvature
 
 
+def p2r_gains_and_direction(position: Point, heading: float, border: Polygon,
+                            obstacles: Sequence[Polygon], virtual_turn: float,
+                            others=(), options: Mapping | None = None):
+    """Evaluate one APF gradient and return both original P2R gains and force.
+
+    Shared with curvature extensions so they can preserve the exact baseline
+    translation/rotation rules without repeating the expensive field estimate.
+    """
+    config = _options(options)
+    position = _point(position)
+    heading, virtual_turn = float(heading), float(virtual_turn)
+    if not math.isfinite(heading) or not math.isfinite(virtual_turn):
+        raise ValueError("heading and virtual_turn must be finite")
+    direction = negative_gradient(position, border, obstacles, others, config)
+    return _toward_gains(direction, heading, virtual_turn, config, translation=True), direction
+
+
 def calculate_gains(method: str, position: Point, heading: float, border: Polygon,
                     obstacles: Sequence[Polygon], virtual_turn: float, others=(),
                     options: Mapping | None = None) -> tuple[float, float, float]:
@@ -257,8 +274,8 @@ def calculate_gains(method: str, position: Point, heading: float, border: Polygo
     if not math.isfinite(heading) or not math.isfinite(virtual_turn):
         raise ValueError("heading and virtual_turn must be finite")
     if method == "p2r":
-        direction = negative_gradient(position, border, obstacles, others, config)
-        return _toward_gains(direction, heading, virtual_turn, config, translation=True)
+        return p2r_gains_and_direction(position, heading, border, obstacles,
+                                       virtual_turn, others, config)[0]
     if method in ("s2c", "s2o"):
         center = _center(border)
         to_center = center[0] - position[0], center[1] - position[1]

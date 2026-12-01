@@ -18,7 +18,7 @@ python -m rdw_sim rdw_sim/examples/two_users.json --controller none --output two
 python -m unittest discover -s rdw_sim/tests -v
 ```
 
-基础控制器可选 `none`、`s2c`、`s2o`、`p2r`，进阶控制器可选 `arc`、`apf_s2t`，实验变体可选 `p2r_smooth` 和 `p2r_risk_smooth`。去掉 `--output` 时结果写到标准输出。正常走完返回退出码 `0`，超时或受阻返回 `1` 并留下仿真结果，命令或输入错误返回 `2`。
+基础控制器可选 `none`、`s2c`、`s2o`、`p2r`，进阶控制器可选 `arc`、`apf_s2t`。探索曲率平滑时，可分别运行普通指数平滑 `p2r_smooth`、风险门控平滑 `p2r_risk_smooth` 和新版 `p2r_continuous`。去掉 `--output` 时结果写到标准输出。正常走完返回退出码 `0`，超时或受阻返回 `1` 并留下仿真结果，命令或输入错误返回 `2`。
 
 | 示例 | 可检验的行为 |
 | --- | --- |
@@ -71,7 +71,7 @@ OPG-RDW 也做了规模核算。以论文 0.5 米位置网格、每处 12 个朝
 ## 基准与探索
 
 ```powershell
-python -m rdw_sim.benchmark --output rdw_results
+python -m rdw_sim.benchmark --methods none s2c s2o p2r arc apf_s2t p2r_smooth p2r_risk_smooth --output rdw_results
 python -m rdw_sim.benchmark --quick --output rdw_quick
 python -m rdw_sim.benchmark --quick --methods arc apf_s2t --native-reset --output rdw_native
 python -m rdw_sim rdw_sim/examples/two_users.json --controller adaptive --selector-model rdw_results/selector_model.json
@@ -83,6 +83,8 @@ python -m rdw_sim.trajectory_plot rdw_results/configs/test_skew_long.json rdw_re
 选择器在每条路径开始前选一次控制器。它只用 6 个开发场景的已知表现，按场地与路径特征找最接近的开发场景，再在 8 个独立留出场景上与开发集最强固定控制器及简单规则比较。选择理由、训练案例和选择分布均可追溯。
 
 风险感知平滑在低风险时对 P2R 的增益做指数平滑，前方圆盘净空或与其他用户的净距较小时加大新值权重，以缩短转向响应延迟。原版 P2R、固定指数平滑和风险感知平滑构成消融。预先固定的评价是保持完成率、减少曲率变化率、留出组平均每例额外 Reset 不能超过一次。增益变化率仅度量仿真中的平滑性。相关工作讨论了位置或导数平滑带来的延迟，以及用势场感知其他用户，本项目的门控作用于控制输出，无需预测用户轨迹。[Hirt 等，2024](https://doi.org/10.3389/frvir.2024.1259429) · [Dong 等，2020](https://doi.org/10.1109/VR46266.2020.00033)
+
+`p2r_continuous` 保留 P2R 的平移、原地转向及最大步行曲率。势场目标在身体正前或正后 15° 附近摆动时，保持上一次选择的转向侧；目标离开这个范围后可以换向。正常步行时按时间和实际物理步长逐渐逼近新曲率，单步变化不超过 `min(0.4 × dt, 0.4 × 物理步长)`，对应的速率单位分别为 rad/(m·s) 和 rad/m²。每次开始步行或从 Reset 恢复时重新以当前 P2R 指令初始化。实现中的注释记录了连续曲率的论文出处，以及本项目自行选择的参数。[算法实现](../rdw_sim/continuous_curvature.py) · [平滑算法复核](BENCHMARK.md#平滑算法复核)
 
 ## 论文与代码出处
 

@@ -4,7 +4,8 @@ import math
 
 from .controllers import calculate_gains
 
-METHODS = ("none", "s2c", "s2o", "p2r", "arc", "apf_s2t", "p2r_smooth", "p2r_risk_smooth")
+METHODS = ("none", "s2c", "s2o", "p2r", "arc", "apf_s2t", "p2r_smooth", "p2r_risk_smooth",
+           "p2r_continuous")
 COMMON_LIMITS = ((0.86, 1.26), (0.85, 1.24), (-1 / 7.5, 1 / 7.5))
 
 
@@ -63,6 +64,10 @@ def make_controller(name: str, *, common_limits: bool = False):
         from .smoothing import SmoothedP2RController
 
         controller = SmoothedP2RController(risk_aware=name == "p2r_risk_smooth")
+    elif name == "p2r_continuous":
+        from .continuous_curvature import ContinuousCurvatureP2RController
+
+        controller = ContinuousCurvatureP2RController()
     else:
         raise ValueError(f"unknown controller: {name!r}")
     return _BoundedController(controller) if common_limits else controller
