@@ -4,6 +4,7 @@
 
 - [课程命题与评分原文（RDW仿真.pdf）](RDW仿真.pdf)
 - [阶段计划、验收清单与进度（PROGRESS.md）](PROGRESS.md)
+- [进阶与探索的基准结果（BENCHMARK.md）](BENCHMARK.md)
 - 本地开发分支为 `rdw-simulation`，基于 `lab3` 创建。小作业 3 的 Unity 工程位于仓库根目录，RDW 仿真独立位于 `rdw_sim/`。
 
 ## 运行仿真
@@ -17,13 +18,15 @@ python -m rdw_sim rdw_sim/examples/two_users.json --controller none --output two
 python -m unittest discover -s rdw_sim/tests -v
 ```
 
-`--controller` 可取 `none`、`s2c`、`s2o` 或 `p2r`。去掉 `--output` 时结果写到标准输出。正常走完返回退出码 `0`，超时或受阻返回 `1` 并留下仿真结果，命令或输入错误返回 `2`。
+基础控制器可选 `none`、`s2c`、`s2o`、`p2r`，进阶控制器可选 `arc`、`apf_s2t`，实验变体可选 `p2r_smooth` 和 `p2r_risk_smooth`。去掉 `--output` 时结果写到标准输出。正常走完返回退出码 `0`，超时或受阻返回 `1` 并留下仿真结果，命令或输入错误返回 `2`。
 
 | 示例 | 可检验的行为 |
 | --- | --- |
 | [`wall.json`](../rdw_sim/examples/wall.json) | 单用户长直线，从靠近墙的位置出发，检查边界 Reset 和恢复行走。 |
 | [`obstacle.json`](../rdw_sim/examples/obstacle.json) | 物理场地中有障碍物，虚拟路径包括较长的直线和转角，检查障碍物 Reset 与增益响应。 |
 | [`two_users.json`](../rdw_sim/examples/two_users.json) | 两人在不同虚拟路径上行走，初始物理朝向相对，检查同时推进与多人 Reset。 |
+| [`arc_alignment.json`](../rdw_sim/examples/arc_alignment.json) | 双封闭场地中障碍位置不同，用于检查 ARC 对齐和论文 Reset。 |
+| [`apf_s2t_corridor.json`](../rdw_sim/examples/apf_s2t_corridor.json) | 物理与虚拟布局不同的走廊，用于检查 APF-S2T 的双场地目标选择。 |
 
 输入使用米、弧度和秒。单用户场景沿用 EasyRDW-Web 的 `border_phys`、`border_virt`、`obstacles_phys`、`obstacles_virt`、`initial_user_phys`、`initial_user_virt`、`poi`、`walk_speed` 与 `turn_speed` 字段。多人场景用 `users` 数组给出各用户的初始位姿和路径，环境与速度由场景共享。示例额外设置了仿真步长 `dt` 和物理碰撞圆半径 `user_radius`。
 
@@ -37,7 +40,7 @@ python -m unittest discover -s rdw_sim/tests -v
 | --- | --- | --- |
 | 基础 40 分 | 复现 S2C（Steer-to-Center）及 S2O（Steer-to-Orbit） | 对照原论文核验目标方向和轨迹。在相同场地、初始位姿、路径下比较两者。 |
 | 基础 20 分 | 复现一种 APF，优先采用 Thomas 与 Rosenberg 的 P2R | 对照论文核验墙、障碍物和角落附近的引导方向，演示碰撞触发、重置和恢复行走。 |
-| 进阶 20 分封顶 | ARC 对齐方法（10 分）加一篇独立的 2020 年及之后论文复现（10–20 分）。首选 OPG-RDW（2022），备选 APF-S2T。 | ARC 提供有限封闭物理与虚拟空间的对齐实验。第二篇提供方法对应表、参数、复现用例及框架适配说明。优先选原论文可读、框架支持且能闭环验证的方案。 |
+| 进阶 20 分封顶 | ARC 对齐方法（10 分）加 APF-S2T（2024 年独立论文，课程该档 10–20 分）。 | 提供双封闭场地、走廊示例、论文公式对应关系、参数和仿真适配说明。 |
 | 探索 5 分 | 多场景和多路径的基准测试及解释 | 提交实验配置、原始数据、汇总表与轨迹。结合增益和场地结构解释方法在哪些条件下成功或失效。 |
 | 探索 10 分 | 自适应控制器选择 | 根据可获得的场地与路径特征选择已实现的控制器。在未调参的案例上与固定控制器及简单选择规则比较。 |
 | 探索候选 15 分 | 优秀新方法或获认可的评价创新。优先考察高风险时放宽平滑约束的 APF 增益控制。 | 提交与原版 APF、普通平滑及最强相关基线的对照和消融。若效果集中在特定场景，解释适用条件并公开其他场景结果。 |
@@ -46,7 +49,7 @@ python -m unittest discover -s rdw_sim/tests -v
 
 ## 框架与技术决策
 
-课程 PDF 允许使用其他框架。本项目采用独立的 Python 二维仿真，以便在本地直接运行同一控制器入口，并对单用户和多用户使用统一的碰撞和 Reset 规则。EasyRDW-Local-Stable 当前无法读取。已核对 [EasyRDW-Web 固定版本](https://github.com/MoonstoneF/EasyRDW-Web/tree/10a2641758b7f633a8b2a3480a87d9de83882aad) 的单用户配置及 JavaScript 在线控制器接口，项目参考其场景字段和单位，控制器通过 Python CLI 运行。后续评估 OPG-RDW 时，需要先在小场地检查位姿可达性与预计算开销。
+课程 PDF 允许使用其他框架。本项目采用独立的 Python 二维仿真，以便在本地直接运行同一控制器入口，并对单用户和多用户使用统一的碰撞和 Reset 规则。EasyRDW-Local-Stable 当前无法读取。已核对 [EasyRDW-Web 固定版本](https://github.com/MoonstoneF/EasyRDW-Web/tree/10a2641758b7f633a8b2a3480a87d9de83882aad) 的单用户配置及 JavaScript 在线控制器接口，项目参考其场景字段和单位，控制器通过 Python CLI 运行。
 
 S2C、S2O 和 P2R 共用同一个仿真 Reset。仿真按帧扫掠圆盘，通过同步提案检查用户间碰撞。碰撞导致该帧物理和虚拟推进回退，仿真立即调整物理朝向，下一帧尝试沿原虚拟路径继续。同一次接触的连续重试只记一次 Reset，移动脱离后可记录新事件。P2R 论文 §4 的重置策略可以另作整套方法的对照。S2C、S2O 的目标几何及阻尼另外参考课程推荐的 [OpenRDW 固定版本](https://github.com/yaoling1997/OpenRDW/tree/2291fcb918f0136ce60a55d1b3448ec2d603d546)，实现注释记录了二维适配和出处。当前 S2C、S2O 采用无状态控制，省去了原参考实现中跨帧平滑及临时目标跟踪。
 
@@ -54,9 +57,32 @@ S2C、S2O 和 P2R 共用同一个仿真 Reset。仿真按帧扫掠圆盘，通�
 - [EasyRDW-Web](https://github.com/MoonstoneF/EasyRDW-Web)
 - [Awesome-RDW](https://github.com/yaoling1997/Awesome-RDW) · [RDWT](https://github.com/USC-ICT-MxR/RDWT) · [OpenRDW](https://github.com/yaoling1997/OpenRDW) · [OpenRDW2](https://github.com/omegafantasy/OpenRDW2)
 
-选择器优先从**每条路径开始前选定控制器**做起，用可行走面积、场地长宽比、障碍密度、物理与虚拟空间几何差异等框架可提供的特征。在开发集依据各控制器表现确定规则，对留出场地和路径冻结规则，再和开发集选出的最强固定控制器比较。若验证表明场内切换有额外价值，再评估驻留时间、迟滞和增益连续性。
+## 进阶复现
 
-新方法的候选问题是：在墙角、狭窄通道或障碍密集场景中，能否在接近碰撞时及时转向，同时减少低风险区间的增益抖动？先查增益平滑和风险自适应的已有方法，再用基准日志确认问题出现，随后锁定一个目标场景族及验收指标。分别报告 Reset、路径完成率和各类增益变化率。变化率是仿真中的平滑性指标，人类舒适度需要额外实验才能判断。若证据不足，以课程认可的其他探索项目补覆盖，并在报告如实说明本方案结果。
+| 方法 | 复现内容 | 仿真适配 |
+| --- | --- | --- |
+| ARC | 物理、虚拟两场地各取正前、左、右距离，以三项绝对差之和衡量对齐；根据前后帧趋势调整旋转；Reset 按 20 个候选朝向匹配虚拟前向距离。 | 从论文和 [作者代码固定版本](https://github.com/pasumi/pasumi/tree/4f41dbed758985b7541f35aa5e94499cd89beb30) 核对比例，在项目的虚拟／物理增益定义下取倒数。曲率上限采用作者代码所对应的 7.5 米半径，Reset 后清理该用户的误差历史。 |
+| APF-S2T | 在对齐后的物理与虚拟可行区域中选代价最低的样点；根据物理与虚拟的目标方向和目标距离设置增益。 | 复现 0.1 米网格和射线 APF，射线数设为 72，论文未给射线数。物虚安全距离按真实障碍的整段扫掠检查，报告明确列出无候选和固定虚拟步长的处理。 |
+
+OPG-RDW 也做了规模核算。以论文 0.5 米位置网格、每处 12 个朝向估计，20 米见方场地在排除边界前约有 2 万个位姿和 4.07 亿个有向位姿对。本轮据此采用计划中的备选 APF-S2T，在现有 Python 接口上完成第二篇复现。
+
+两个示例都可用公共 Reset，也可用 `--native-reset` 尝试论文朝向。仿真器会用被拒那一步的运动长度和曲率检查该朝向；提案不可行或尝试后仍然卡住时回退到公共 Reset。论文没有给出多用户行为的部分以公共机制接管。复现证据是算法单测和本项目场景结果，未逐数复制原论文实验表。
+
+## 基准与探索
+
+```powershell
+python -m rdw_sim.benchmark --output rdw_results
+python -m rdw_sim.benchmark --quick --output rdw_quick
+python -m rdw_sim.benchmark --quick --methods arc apf_s2t --native-reset --output rdw_native
+python -m rdw_sim rdw_sim/examples/two_users.json --controller adaptive --selector-model rdw_results/selector_model.json
+python -m rdw_sim.trajectory_plot rdw_results/configs/test_skew_long.json rdw_results/raw/test_skew_long__arc.json trajectory.svg
+```
+
+完整基准包含 6 个开发场景和 8 个留出场景。每个场景用相同配置分别运行所有候选，公平对照统一公共 Reset 和实际输出的增益边界。原生 Reset 另跑。输出包括 `manifest.json`、`raw/`、`metrics.csv`、`summary.csv`、`paired.csv`、`ablation.json`、`REPORT.md` 及冻结的 `selector_model.json`。空输出目录用于单次运行；重新运行用新目录。无有效路程的每百米指标留空，未完成病例保留完成状态和已走距离。
+
+选择器在每条路径开始前选一次控制器。它只用 6 个开发场景的已知表现，按场地与路径特征找最接近的开发场景，再在 8 个独立留出场景上与开发集最强固定控制器及简单规则比较。选择理由、训练案例和选择分布均可追溯。
+
+风险感知平滑在低风险时对 P2R 的增益做指数平滑，前方圆盘净空或与其他用户的净距较小时加大新值权重，以缩短转向响应延迟。原版 P2R、固定指数平滑和风险感知平滑构成消融。预先固定的评价是保持完成率、减少曲率变化率、留出组平均每例额外 Reset 不能超过一次。增益变化率仅度量仿真中的平滑性。相关工作讨论了位置或导数平滑带来的延迟，以及用势场感知其他用户，本项目的门控作用于控制输出，无需预测用户轨迹。[Hirt 等，2024](https://doi.org/10.3389/frvir.2024.1259429) · [Dong 等，2020](https://doi.org/10.1109/VR46266.2020.00033)
 
 ## 论文与代码出处
 
@@ -66,7 +92,7 @@ S2C、S2O 和 P2R 共用同一个仿真 Reset。仿真按帧扫掠圆盘，通�
 | P2R（APF） | Thomas 与 Rosenberg（2019），[A General Reactive Algorithm for Redirected Walking Using Artificial Potential Functions](https://doi.org/10.1109/VR.2019.8797983) |
 | ARC | Williams、Bera 与 Manocha（2021），[ARC: Alignment-based Redirection Controller for Redirected Walking in Complex Environments](https://arxiv.org/abs/2101.04912) |
 | OPG-RDW | Xu 等（2022），[Optimal Pose Guided Redirected Walking with Pose Score Precomputation](https://doi.org/10.1109/VR51125.2022.00086) |
-| APF-S2T（备选） | [APF-S2T: Steering to Target Redirection Walking Based on Artificial Potential Fields](https://pubmed.ncbi.nlm.nih.gov/38437126/) |
+| APF-S2T | Chen 等（2024），[APF-S2T: Steering to Target Redirection Walking Based on Artificial Potential Fields](https://doi.org/10.1109/TVCG.2024.3372052) |
 | 自适应选择相关工作 | [Adaptive Redirection: A Context-Aware Redirected Walking Meta-Strategy](https://doi.org/10.1109/TVCG.2022.3150500) |
 
 凡参考论文的实现，在相关函数或类旁以**代码注释**注明作者、年份、论文题名或 DOI、对应章节、公式或算法号，以及坐标系、边界、增益或 Reset 等适配差异。借鉴现有代码时进一步注明原仓库、固定提交、文件路径和许可证，按许可保留相关署名和声明。若框架已提供某个基线，标明框架提供部分与小组复现、改动和验证的部分。

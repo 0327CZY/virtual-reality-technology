@@ -13,7 +13,9 @@ rotation footprint. There is no automatic virtual path planner.
 
 import math
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 
+from .control_api import ControlState
 from .geometry import (EPS, distance, edges, moving_disc_collision,
                        point_segment_distance, segment_collision, segments_intersect, wrap_angle)
 
@@ -111,15 +113,30 @@ def _arc(position, heading, length, curvature):
     return path, wrap_angle(heading + turn), length / count * abs(turn) / count / 8
 
 
-def _proposal(user, users, controller, border, obstacles, opts, dt):
-    candidate = {key: user[key] for key in ("pp", "pa", "vp", "va", "waypoint", "vd", "pd")}
+def _control_state(user, users, border, obstacles, virtual_border, virtual_obstacles, opts, dt):
     target = user["poi"][user["waypoint"]]
     delta = target[0] - user["vp"][0], target[1] - user["vp"][1]
     error = wrap_angle(math.atan2(delta[1], delta[0]) - user["va"])
     virtual_turn = math.copysign(min(abs(error), user["turn_speed"] * dt), error) if abs(error) > EPS else 0.0
+    virtual_distance = 0.0 if abs(error) > EPS else min(user["walk_speed"] * dt, distance(user["vp"], target))
     others = tuple((u["pp"][0], u["pp"][1], u["radius"]) for u in users if u is not user)
+    return ControlState(user["pp"], user["pa"], border, obstacles,
+                        user["vp"], user["va"], virtual_border, virtual_obstacles,
+                        virtual_turn, virtual_distance, others, user["id"], user["radius"], dt, dict(opts))
+
+
+def _proposal(user, controller, state, legacy_options):
+    candidate = {key: user[key] for key in ("pp", "pa", "vp", "va", "waypoint", "vd", "pd")}
+    target = user["poi"][user["waypoint"]]
+    delta = target[0] - user["vp"][0], target[1] - user["vp"][1]
+    error = wrap_angle(math.atan2(delta[1], delta[0]) - user["va"])
+    virtual_turn = state.virtual_turn
     try:
-        gains = controller(user["pp"], user["pa"], border, obstacles, virtual_turn, others, opts)
+        if callable(getattr(controller, "gains", None)):
+            gains = controller.gains(state)
+        else:
+            gains = controller(user["pp"], user["pa"], state.physical_border,
+                               state.physical_obstacles, virtual_turn, state.others, legacy_options)
         if not isinstance(gains, (list, tuple)) or len(gains) != 3:
             raise ValueError("controller must return three gains")
         gt = _number(gains[0], "translation gain", positive=True)
@@ -138,7 +155,7 @@ def _proposal(user, users, controller, border, obstacles, opts, dt):
             raise ValueError("rotation gain produces a non-finite physical turn")
         candidate["pa"] = wrap_angle(user["pa"] + physical_turn)
     else:
-        vd = min(user["walk_speed"] * dt, distance(user["vp"], target))
+        vd = state.virtual_distance
         pd = vd / gt
         path, candidate["pa"], sagitta = _arc(user["pp"], user["pa"], pd, curvature)
         candidate["pp"] = path[-1]
@@ -183,16 +200,54 @@ def _reset_heading(user, users, border, obstacles, probe):
     return best[1], best[0][0] > EPS
 
 
-def run_scenario(config: dict, controller, *, options: dict | None = None) -> dict:
+def _choose_reset(user, users, controller, state, reason, border, obstacles, probe, native_reset, gain):
+    """Check the rejected step at the proposed heading before using native Reset."""
+    reset = getattr(controller, "reset", None)
+    if native_reset and user["streak"] == 0 and callable(reset):
+        heading = reset(state, reason)
+        try:
+            heading = wrap_angle(_number(heading, "native reset heading"))
+        except ValueError:
+            heading = None
+        if heading is not None:
+            # Reuse the rejected step's distance and curvature as an estimate.
+            # Re-evaluating gains here would mutate a stateful controller twice.
+            # If the new heading produces another rejection, the next reset
+            # uses the common policy rather than repeating the native choice.
+            length = max(probe / 20, gain["physical_distance"])
+            curvature = gain["curvature"] if gain["mode"] == "walk" else 0.0
+            path, _, sagitta = _arc(user["pp"], heading, length, curvature)
+            radius = user["radius"] + sagitta
+            others = tuple(other for other in users if other is not user)
+            if all(not segment_collision(a, b, radius, border, obstacles)
+                   and all(point_segment_distance(other["pp"], a, b) > radius + other["radius"] + EPS
+                           for other in others)
+                   for a, b in zip(path, path[1:])):
+                return heading, True, True
+    heading, can_move = _reset_heading(user, users, border, obstacles, probe)
+    return heading, can_move, False
+
+
+def run_scenario(config: dict, controller, *, options: dict | None = None,
+                 native_reset: bool = False, record_trace: bool = True) -> dict:
     """Run one scenario. Invalid inputs/routes/gains raise ``ValueError``.
 
     ``options`` overrides config for dt (or step), max_steps, blocked_steps,
     user_radius and reset_probe_distance, and is passed to the controller along
     with config's ``controller_options``. Results include all frames, applied
     gains, discarded proposals, reset events and per-user route progress.
+    A controller may instead implement ``gains(ControlState)``. With
+    ``native_reset=True``, its optional ``reset(state, reason)`` supplies an
+    absolute physical heading, validated against a swept static-scene probe;
+    invalid/unsafe/absent choices fall back to the unchanged common Reset.
+    Reset events record whether the native choice was adopted. Optional
+    ``on_reset(state)`` runs after all reset choices and frame commits, including
+    common resets, with the pre-frame observation and chosen physical heading.
+    ``record_trace=False`` returns empty trajectories; gains/events/progress are
+    retained for benchmark metrics, including rejected proposals and modes.
     """
-    if not isinstance(config, Mapping) or not callable(controller):
-        raise ValueError("config must be a mapping and controller must be callable")
+    if not isinstance(config, Mapping) or not (callable(controller) or callable(getattr(controller, "gains", None))):
+        raise ValueError("config must be a mapping and controller must be callable or implement gains(state)")
     if options is not None and not isinstance(options, Mapping):
         raise ValueError("options must be a mapping")
     settings = dict(config)
@@ -251,8 +306,8 @@ def run_scenario(config: dict, controller, *, options: dict | None = None) -> di
                 "poi": poi, "radius": radius, "waypoint": 0, "vd": 0.0, "pd": 0.0,
                 "walk_speed": _number(raw.get("walk_speed", config.get("walk_speed", 1.2)), "walk_speed", minimum=0),
                 "turn_speed": _number(raw.get("turn_speed", config.get("turn_speed", math.pi / 2)), "turn_speed", minimum=0),
-                "physical_trajectory": [_snapshot(0, pp, pa)],
-                "virtual_trajectory": [_snapshot(0, vp, va)], "gains": [], "resets": [],
+                "physical_trajectory": [_snapshot(0, pp, pa)] if record_trace else [],
+                "virtual_trajectory": [_snapshot(0, vp, va)] if record_trace else [], "gains": [], "resets": [],
                 "streak": 0, "latched": False, "release_distance": 0.0,
                 "route_length": route_length}
         _skip_arrived(user)
@@ -271,12 +326,15 @@ def run_scenario(config: dict, controller, *, options: dict | None = None) -> di
         if all(u["waypoint"] == len(u["poi"]) for u in users):
             status = "completed"
             break
-        proposals, reasons = [], {}
+        proposals, reasons, states = [], {}, {}
         for i, user in enumerate(users):
             if user["waypoint"] == len(user["poi"]):
                 proposals.append((None, [user["pp"], user["pp"]], 0, None))
                 continue
-            proposal = _proposal(user, users, controller, border, obstacles, controller_options, dt)
+            state = _control_state(user, users, border, obstacles, virtual_border,
+                                   virtual_obstacles, controller_options, dt)
+            states[i] = state
+            proposal = _proposal(user, controller, state, controller_options)
             proposals.append(proposal)
             _, path, sagitta, _ = proposal
             for a, b in zip(path, path[1:]):
@@ -310,7 +368,9 @@ def run_scenario(config: dict, controller, *, options: dict | None = None) -> di
             reasons.update(new_reasons)
             changed = bool(new_reasons)
         # Decide every reset from the same pre-frame snapshot, then commit.
-        reset_headings = {i: _reset_heading(users[i], users, border, obstacles, probe) for i in reasons}
+        reset_headings = {i: _choose_reset(users[i], users, controller, states[i], reasons[i][0],
+                                          border, obstacles, probe, native_reset, proposals[i][3])
+                          for i in reasons}
         for i, user in enumerate(users):
             candidate, _, _, gain = proposals[i]
             if gain is not None:
@@ -319,11 +379,12 @@ def run_scenario(config: dict, controller, *, options: dict | None = None) -> di
             if i in reasons:
                 user["streak"] += 1
                 reason, blocker = reasons[i]
-                new_heading, can_move = reset_headings[i]
+                new_heading, can_move, used_native = reset_headings[i]
                 if not user["latched"]:
                     event = {"tag": "reset", "reason": reason, "frame": frame, "user": user["id"],
                              "x": user["pp"][0], "y": user["pp"][1],
-                             "angle_before": user["pa"], "angle_after": new_heading}
+                             "angle_before": user["pa"], "angle_after": new_heading,
+                             "native_reset": used_native}
                     if blocker is not None:
                         event["other_user"] = blocker
                     user["resets"].append(event)
@@ -341,8 +402,13 @@ def run_scenario(config: dict, controller, *, options: dict | None = None) -> di
                     user["release_distance"] += gain["physical_distance"]
                     if user["release_distance"] >= max(.05, user["radius"]):
                         user["latched"] = False
-            user["physical_trajectory"].append(_snapshot(frame, user["pp"], user["pa"]))
-            user["virtual_trajectory"].append(_snapshot(frame, user["vp"], user["va"]))
+            if record_trace:
+                user["physical_trajectory"].append(_snapshot(frame, user["pp"], user["pa"]))
+                user["virtual_trajectory"].append(_snapshot(frame, user["vp"], user["va"]))
+        on_reset = getattr(controller, "on_reset", None)
+        if callable(on_reset):
+            for i in reasons:
+                on_reset(replace(states[i], physical_heading=reset_headings[i][0]))
         steps = frame
         if status == "blocked":
             break

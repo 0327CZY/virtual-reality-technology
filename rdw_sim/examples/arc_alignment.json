@@ -1,0 +1,14 @@
+{
+  "description": "ARC qualitative reproduction: two finite rooms with different dimensions and offset internal obstacles; not a paper benchmark layout.",
+  "border_phys": [[0, 0], [10, 0], [10, 10], [0, 10]],
+  "border_virt": [[0, 0], [16, 0], [16, 12], [0, 12]],
+  "obstacles_phys": [[[4, 3], [6, 3], [6, 7], [4, 7]]],
+  "obstacles_virt": [[[8, 4], [10, 4], [10, 8], [8, 8]]],
+  "initial_user_phys": {"x": 2, "y": 1, "angle": 0},
+  "initial_user_virt": {"x": 2, "y": 2, "angle": 0},
+  "poi": [[14, 2], [14, 10], [2, 10], [2, 6], [6, 6]],
+  "walk_speed": 1,
+  "turn_speed": 1.5707963267948966,
+  "dt": 0.04,
+  "user_radius": 0.2
+}

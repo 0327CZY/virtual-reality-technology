@@ -12,3 +12,8 @@
 *.user
 *.apk
 *.aab
+
+/benchmark-results-stage4/
+/rdw_results/
+/rdw_quick/
+/rdw_native/
