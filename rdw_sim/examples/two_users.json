@@ -1,0 +1,22 @@
+{
+  "border_phys": [{"x": 0, "y": 0}, {"x": 12, "y": 0}, {"x": 12, "y": 12}, {"x": 0, "y": 12}],
+  "border_virt": [{"x": 0, "y": 0}, {"x": 20, "y": 0}, {"x": 20, "y": 20}, {"x": 0, "y": 20}],
+  "obstacles_phys": [],
+  "obstacles_virt": [],
+  "users": [
+    {
+      "initial_user_phys": {"x": 3, "y": 6, "angle": 0},
+      "initial_user_virt": {"x": 3, "y": 6, "angle": 0},
+      "poi": [{"x": 14, "y": 6}]
+    },
+    {
+      "initial_user_phys": {"x": 9, "y": 6, "angle": 3.141592653589793},
+      "initial_user_virt": {"x": 9, "y": 10, "angle": 3.141592653589793},
+      "poi": [{"x": 1, "y": 10}]
+    }
+  ],
+  "walk_speed": 1,
+  "turn_speed": 1.5707963267948966,
+  "dt": 0.02,
+  "user_radius": 0.2
+}

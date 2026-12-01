@@ -4,7 +4,32 @@
 
 - [课程命题与评分原文（RDW仿真.pdf）](RDW仿真.pdf)
 - [阶段计划、验收清单与进度（PROGRESS.md）](PROGRESS.md)
-- 本地开发分支为 `rdw-simulation`，基于 `lab3` 创建。现有根目录是小作业 3 的 Unity 工程，RDW 仿真的框架、目录和运行入口在跑通示例后确定。
+- 本地开发分支为 `rdw-simulation`，基于 `lab3` 创建。小作业 3 的 Unity 工程位于仓库根目录，RDW 仿真独立位于 `rdw_sim/`。
+
+## 运行仿真
+
+在仓库根目录使用 Python 3.10 或更新版本。仿真及测试只用 Python 标准库。
+
+```powershell
+python -m rdw_sim rdw_sim/examples/wall.json --controller none --output wall.json
+python -m rdw_sim rdw_sim/examples/obstacle.json --controller p2r --output obstacle.json
+python -m rdw_sim rdw_sim/examples/two_users.json --controller none --output two_users.json
+python -m unittest discover -s rdw_sim/tests -v
+```
+
+`--controller` 可取 `none`、`s2c`、`s2o` 或 `p2r`。去掉 `--output` 时结果写到标准输出。正常走完返回退出码 `0`，超时或受阻返回 `1` 并留下仿真结果，命令或输入错误返回 `2`。
+
+| 示例 | 可检验的行为 |
+| --- | --- |
+| [`wall.json`](../rdw_sim/examples/wall.json) | 单用户长直线，从靠近墙的位置出发，检查边界 Reset 和恢复行走。 |
+| [`obstacle.json`](../rdw_sim/examples/obstacle.json) | 物理场地中有障碍物，虚拟路径包括较长的直线和转角，检查障碍物 Reset 与增益响应。 |
+| [`two_users.json`](../rdw_sim/examples/two_users.json) | 两人在不同虚拟路径上行走，初始物理朝向相对，检查同时推进与多人 Reset。 |
+
+输入使用米、弧度和秒。单用户场景沿用 EasyRDW-Web 的 `border_phys`、`border_virt`、`obstacles_phys`、`obstacles_virt`、`initial_user_phys`、`initial_user_virt`、`poi`、`walk_speed` 与 `turn_speed` 字段。多人场景用 `users` 数组给出各用户的初始位姿和路径，环境与速度由场景共享。示例额外设置了仿真步长 `dt` 和物理碰撞圆半径 `user_radius`。
+
+控制器使用物理朝向逆时针为正的二维坐标。平移增益为虚拟距离除以物理距离，旋转增益为虚拟转角除以物理转角，曲率单位为物理弧度／米。`controller_options` 可覆盖增益参数，例如设置 `orbit_radius` 指定 S2O 的目标轨道半径。`max_steps` 限制仿真步数。
+
+结果的 `users` 记录每名用户的 `physical_trajectory`、`virtual_trajectory`、`gains`、`resets` 和 `progress`。顶层 `events` 汇总 Reset 事件，`reason` 为 `boundary`、`obstacle` 或 `user`。`applied: false` 表示该步的增益提案因碰撞被回退。比较时同时检查 `status`、路径完成情况和 Reset 次数；多人交会可能为多名用户各记一次。
 
 ## 评分路线
 
@@ -21,7 +46,9 @@
 
 ## 框架与技术决策
 
-对课程给的本地端和 Web 端各做最小可行性检查，优先采用能稳定复现示例、实现课程统一接口并运行批量实验的一端。记录框架提交号、依赖、启动命令和示例输入，核对物理与虚拟位姿、朝向、距离查询、行走步长、碰撞与 Reset 钩子、随机种子和数据导出。若候选框架缺少 OPG-RDW 所需的位姿可达性或预计算接口，先试小地图验证改动规模，再决定采用 OPG-RDW 或备选论文。
+课程 PDF 允许使用其他框架。本项目采用独立的 Python 二维仿真，以便在本地直接运行同一控制器入口，并对单用户和多用户使用统一的碰撞和 Reset 规则。EasyRDW-Local-Stable 当前无法读取。已核对 [EasyRDW-Web 固定版本](https://github.com/MoonstoneF/EasyRDW-Web/tree/10a2641758b7f633a8b2a3480a87d9de83882aad) 的单用户配置及 JavaScript 在线控制器接口，项目参考其场景字段和单位，控制器通过 Python CLI 运行。后续评估 OPG-RDW 时，需要先在小场地检查位姿可达性与预计算开销。
+
+S2C、S2O 和 P2R 共用同一个仿真 Reset。仿真按帧扫掠圆盘，通过同步提案检查用户间碰撞。碰撞导致该帧物理和虚拟推进回退，仿真立即调整物理朝向，下一帧尝试沿原虚拟路径继续。同一次接触的连续重试只记一次 Reset，移动脱离后可记录新事件。P2R 论文 §4 的重置策略可以另作整套方法的对照。S2C、S2O 的目标几何及阻尼另外参考课程推荐的 [OpenRDW 固定版本](https://github.com/yaoling1997/OpenRDW/tree/2291fcb918f0136ce60a55d1b3448ec2d603d546)，实现注释记录了二维适配和出处。当前 S2C、S2O 采用无状态控制，省去了原参考实现中跨帧平滑及临时目标跟踪。
 
 - [EasyRDW-Local-Stable](https://github.com/AlyName/EasyRDW-Local-Stable)
 - [EasyRDW-Web](https://github.com/MoonstoneF/EasyRDW-Web)
