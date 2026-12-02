@@ -1,0 +1,459 @@
+{
+  "training_sha256": "ae6d13a8ab631873f8a9c8ff9549fd598d5d405695f89f4f6a07ff27ec9e587b",
+  "original_manifest": {
+    "version": 1,
+    "cases_sha256": "851e91c20f2f70d23337ea279d159be2cdd212a9a239fb1e19515f13bff8b874",
+    "source_sha256": {
+      "contextual_training.py": "b8cda7eaab5dc7d719f903886c814d3e13532af523c0bd52087a9f6bd9edfb92",
+      "controllers.py": "8d5923557aabdefea2de8a7367824cf2243749ca5d6ca85b58cbec0f61af3fa7",
+      "apf_s2t.py": "856a02dd3a09494f91aeadc59b361addab01c6e910dbfaca3730783d3da08021",
+      "geometry.py": "4462ea2d5a5b2c98531f73f8566d82ad774e2dd077bf7bd6b89a20a9c774634e",
+      "simulation.py": "2af9072b5202bbaa3720eb1b20c05a53e2c89ee2e75d2cfd23ff49db81e82acc",
+      "control_api.py": "ad24beaf19f5bfc264112151522ee7f6d3a48e1b356670ea2251b9a152187a1c",
+      "registry.py": "28371a8ffa9df6a6a5c48cb96242a97a11eb0ae2d752b5671e90e203307cf716"
+    },
+    "candidate_methods": [
+      "p2r",
+      "apf_s2t"
+    ],
+    "common_limits": true
+  },
+  "compared_runs": 72,
+  "all_deterministic_metrics_equal": true,
+  "wall_seconds": 88.52507469999546,
+  "rows": [
+    {
+      "case_id": "ctxdev_00_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_00_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_00_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_00_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_01_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_01_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_01_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_01_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_02_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_02_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_02_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_02_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_03_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_03_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_03_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_03_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_04_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_04_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_04_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_04_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_05_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_05_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_05_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_05_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_06_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_06_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_06_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_06_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_07_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_07_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_07_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_07_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_08_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_08_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_08_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_08_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_09_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_09_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_09_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_09_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_10_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_10_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_10_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_10_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_11_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_11_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_11_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_11_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_12_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_12_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_12_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_12_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_13_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_13_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_13_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_13_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_14_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_14_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_14_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_14_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_15_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_15_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_15_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_15_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_16_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_16_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_16_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_16_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_17_0",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_17_0",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_17_1",
+      "method": "p2r",
+      "equal": true,
+      "differences": {}
+    },
+    {
+      "case_id": "ctxdev_17_1",
+      "method": "apf_s2t",
+      "equal": true,
+      "differences": {}
+    }
+  ],
+  "explanation": "Only default rotation_min differs (.67 vs .85). Both candidates use it only at returned turn gain, clamped to .85 by their common-limits wrapper; target/reset calculations do not use it."
+}

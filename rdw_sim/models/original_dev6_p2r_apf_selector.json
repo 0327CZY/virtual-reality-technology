@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "algorithm": "1-nearest-context",
+  "feature_names": [
+    "log_area",
+    "aspect_ratio",
+    "obstacle_area_fraction",
+    "route_length_over_room_scale",
+    "turns_per_metre",
+    "user_count",
+    "initial_clearance_over_room_scale"
+  ],
+  "feature_scales": [
+    0.4700036292457357,
+    2.6,
+    0.08333333333333333,
+    3.916666666666667,
+    0.034482758620689655,
+    1.0,
+    0.11943012562182534
+  ],
+  "training_case_ids": [
+    "dev_enclosed",
+    "dev_head_on",
+    "dev_narrow_zigzag",
+    "dev_obstacle_loop",
+    "dev_rectangle_corners",
+    "dev_rectangle_straight"
+  ],
+  "candidate_methods": [
+    "p2r",
+    "apf_s2t"
+  ],
+  "fit_budget": {
+    "paired_runs": 12,
+    "stump_thresholds": 21,
+    "nearest_neighbors": 1
+  },
+  "objective": [
+    "failed_runs",
+    "total_resets"
+  ],
+  "missing_reset_policy": "failed run; unknown reset count ranks as infinity, never as zero",
+  "fixed_method": "p2r",
+  "simple_rule": {
+    "feature": 3,
+    "feature_name": "route_length_over_room_scale",
+    "threshold": 2.153434202414717,
+    "left_method": "p2r",
+    "right_method": "apf_s2t"
+  },
+  "samples": [
+    {
+      "case_id": "dev_enclosed",
+      "features": [
+        4.605170185988092,
+        1.0,
+        0.0,
+        3.3,
+        0.030303030303030304,
+        1.0,
+        0.18
+      ],
+      "method": "p2r"
+    },
+    {
+      "case_id": "dev_head_on",
+      "features": [
+        4.969813299576001,
+        1.0,
+        0.0,
+        1.25,
+        0.0,
+        2.0,
+        0.2333333333333333
+      ],
+      "method": "p2r"
+    },
+    {
+      "case_id": "dev_narrow_zigzag",
+      "features": [
+        4.499809670330265,
+        3.6,
+        0.0,
+        3.0568684048294332,
+        0.034482758620689655,
+        1.0,
+        0.24244128727957573
+      ],
+      "method": "apf_s2t"
+    },
+    {
+      "case_id": "dev_obstacle_loop",
+      "features": [
+        4.969813299576001,
+        1.0,
+        0.08333333333333333,
+        5.166666666666667,
+        0.024193548387096774,
+        1.0,
+        0.15
+      ],
+      "method": "apf_s2t"
+    },
+    {
+      "case_id": "dev_rectangle_corners",
+      "features": [
+        4.68213122712422,
+        1.3333333333333333,
+        0.0,
+        3.849001794597505,
+        0.025,
+        1.0,
+        0.26943012562182533
+      ],
+      "method": "p2r"
+    },
+    {
+      "case_id": "dev_rectangle_straight",
+      "features": [
+        4.605170185988092,
+        1.0,
+        0.0,
+        4.3,
+        0.023255813953488372,
+        1.0,
+        0.18
+      ],
+      "method": "p2r"
+    }
+  ]
+}
