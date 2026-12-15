@@ -1,5 +1,8 @@
 """Controller observations in metres, seconds and counterclockwise radians.
 
+An optional prepare_frame(active_states, parked_discs) receives the same
+pre-motion snapshot for all active users and (x, y, radius) for finished users.
+It runs once before individual gains calls. No future waypoints are exposed.
 Controllers implement ``gains(state)`` and may implement
 ``reset(state, reason) -> absolute_physical_heading | None`` and
 ``on_reset(state)``. Gains retain the legacy virtual/physical ratio convention.

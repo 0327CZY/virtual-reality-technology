@@ -5,7 +5,7 @@ import math
 from .controllers import calculate_gains
 
 METHODS = ("none", "s2c", "s2o", "p2r", "arc", "apf_s2t", "p2r_smooth", "p2r_risk_smooth",
-           "p2r_continuous", "p2r_predictive", "adaptive_online")
+           "p2r_continuous", "p2r_predictive", "adaptive_online", "cooperative")
 COMMON_LIMITS = ((0.86, 1.26), (0.85, 1.24), (-1 / 7.5, 1 / 7.5))
 
 
@@ -24,6 +24,7 @@ class _Baseline:
 class _BoundedController:
     def __init__(self, controller):
         self.controller = controller
+        self.prepare_frame = getattr(controller, "prepare_frame", None)
 
     def gains(self, state):
         gains = self.controller.gains(state)
@@ -72,6 +73,10 @@ def make_controller(name: str, *, common_limits: bool = False):
         from .predictive_curvature import PredictiveCurvatureController
 
         controller = PredictiveCurvatureController()
+    elif name == "cooperative":
+        from .cooperative import CooperativeController
+
+        controller = CooperativeController()
     elif name == "adaptive_online":
         from .online_selector import OnlineAdaptiveController
 

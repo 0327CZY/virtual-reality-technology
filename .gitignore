@@ -21,3 +21,10 @@
 /online-independent-results/
 /contextual-development/
 /contextual-development-v1/
+
+# Local Python and RDW report builds
+__pycache__/
+*.py[cod]
+/report/structured/build/
+/report/structured/compile.txt
+/report/RDW-structured.zip

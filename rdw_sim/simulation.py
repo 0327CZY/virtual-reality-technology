@@ -326,14 +326,22 @@ def run_scenario(config: dict, controller, *, options: dict | None = None,
         if all(u["waypoint"] == len(u["poi"]) for u in users):
             status = "completed"
             break
-        proposals, reasons, states = [], {}, {}
+        proposals, reasons = [], {}
+        states = {
+            i: _control_state(u, users, border, obstacles, virtual_border,
+                              virtual_obstacles, controller_options, dt)
+            for i, u in enumerate(users) if u["waypoint"] < len(u["poi"])
+        }
+        # A joint controller observes everyone before any motion is committed.
+        prepare = getattr(controller, "prepare_frame", None)
+        if callable(prepare):
+            parked = tuple((*u["pp"], u["radius"]) for i, u in enumerate(users) if i not in states)
+            prepare(tuple(states.values()), parked)
         for i, user in enumerate(users):
             if user["waypoint"] == len(user["poi"]):
                 proposals.append((None, [user["pp"], user["pp"]], 0, None))
                 continue
-            state = _control_state(user, users, border, obstacles, virtual_border,
-                                   virtual_obstacles, controller_options, dt)
-            states[i] = state
+            state = states[i]
             proposal = _proposal(user, controller, state, controller_options)
             proposals.append(proposal)
             _, path, sagitta, _ = proposal

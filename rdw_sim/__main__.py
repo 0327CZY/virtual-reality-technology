@@ -64,7 +64,7 @@ def main() -> int:
             raise ValueError("--selector-model requires adaptive or adaptive_context")
         controller = make_controller(method, common_limits=selection is not None)
         options = None
-        if args.controller in ("adaptive_probe", "adaptive_context", "adaptive_online"):
+        if args.controller in ("adaptive_probe", "adaptive_context", "adaptive_online", "cooperative"):
             from .benchmark import COMMON_LIMITS
 
             options = COMMON_LIMITS
@@ -74,6 +74,8 @@ def main() -> int:
             result["selection"] = selection
         if args.controller == "adaptive_online":
             result["selection"] = controller.diagnostics()
+        if args.controller == "cooperative":
+            result["coordination"] = controller.diagnostics()
         result["requested_reset_policy"] = "native" if args.native_reset else "common"
         output = json.dumps(result, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
         if args.output is None:

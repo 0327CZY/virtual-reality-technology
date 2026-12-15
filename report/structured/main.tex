@@ -1,0 +1,194 @@
+\RequirePackage{fix-cm}
+\documentclass[UTF8,fontset=fandol,zihao=5,a4paper]{ctexart}
+\usepackage[margin=21mm]{geometry}
+\usepackage{amsmath,booktabs,tabularx,tikz,adjustbox,fancyhdr}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{173552}
+\definecolor{sea}{HTML}{007E79}
+\definecolor{rust}{HTML}{C65427}
+\definecolor{rulegray}{HTML}{CFDCE5}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}\fancyhf{}\lhead{\small 重定向行走仿真系统}\rhead{\small 虚拟现实技术\quad / \quad\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\newcommand{\pagebody}[2]{\clearpage\begingroup\centering\begin{adjustbox}{max totalsize={\linewidth}{.975\textheight}}\begin{minipage}{\linewidth}\setlength{\parskip}{4pt}
+\color{ink}{\sffamily\bfseries\LARGE #1}\par\smallskip{\color{sea}\rule{\linewidth}{1pt}}\par\medskip\color{black}#2\end{minipage}\end{adjustbox}\par\endgroup}
+\newcommand{\subt}[1]{\par\bigskip{\large\sffamily\bfseries\color{ink}#1}\par\smallskip}
+\newcommand{\captext}[1]{\par\smallskip{\small\color{ink}#1\par}\medskip}
+\newcommand{\boxnode}[4]{\node[rounded corners=3pt,draw=#3!70,fill=#3!5,minimum height=11mm,text width=36mm,align=center,font=\small] at (#1,#2) {#4};}
+\tikzset{link/.style={-{Stealth[length=2mm]},thick,ink!75}}
+\newcommand{\rdwclip}{\operatorname{clip}}
+\renewcommand{\arraystretch}{1.27}
+\setlength{\parskip}{4pt}
+\begin{document}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{14mm}
+{\large 清华大学\quad / \quad 虚拟现实技术课程大作业}\par
+\vspace{25mm}
+{\color{ink}\sffamily\bfseries\Huge 重定向行走仿真系统\\[5mm]的设计、实现与优化}\par
+\vspace{7mm}
+{\large\color{sea} Redirected Walking Simulation and Control}\par
+\vspace{24mm}
+\begin{tikzpicture}
+\foreach \x/\t in {0/虚拟空间,8/物理空间}{
+\draw[rounded corners=5pt,rulegray,fill=ink!2] (\x,0) rectangle ++(7,4.5);
+\node[ink,font=\bfseries] at (\x+3.5,3.85){\t};}
+\draw[link,very thick] (0.8,1.9)--(6.2,1.9);
+\draw[link,very thick,sea] (8.85,1.1) arc[start angle=-90,end angle=-24,radius=3.2];
+\fill[ink] (.8,1.9) circle(2pt);\fill[sea] (8.85,1.1) circle(2pt);
+\node at (3.5,.48){沿直线前进};\node at (11.5,.48){沿圆弧行走};
+\draw[link] (7.12,2.25)--(7.88,2.25);
+\end{tikzpicture}
+\par\smallskip{\small 同一段行走在两个空间中的路径示意}\par
+\vfill
+{\large 小组成员\quad 陈梓扬、杨辰宇、白晶}\par\bigskip
+2026 年 12 月 15 日\par\vspace{12mm}
+\end{center}
+\pagebody{1\quad 完成的任务与仿真框架}{
+用户希望沿虚拟路线一直走下去，现实中却可能几步就走到墙边。重定向行走（RDW）调整两个空间之间的运动映射，让用户在有限的场地内完成更长的虚拟路线。我们用 Python 实现二维仿真器，以完成同一路线所需的重置次数为主要指标，并考察曲率波动和多人交会风险。
+
+\subt{1.1\quad 项目工作概述}
+\textbf{仿真与复现。}我们统一了物理运动映射、碰撞检测和重置规则，在相同条件下实现并比较 S2C、S2O、P2R、ARC 和 APF-S2T 五种控制器。
+\par
+\textbf{算法改进。}针对势场引导中频繁换向的问题，我们引入连续曲率控制与短期预测。针对固定方法对场景的依赖，我们在行走过程中动态选择控制器，并将轨迹预测扩展到多人联合决策。
+\par
+\textbf{实验验证。}在 24 个主基准场景中比较控制器，另开展 20 例平滑专项实验、15 例在线选择测试和 16 例多人对照。各组分别统计，不将场景数相加。
+\subt{1.2\quad 虚拟运动如何映射到物理空间}
+令 $v,p$ 分别表示虚拟和物理空间。原地转向时，旋转增益 $g_R$ 决定物理转角。步行时，平移增益 $g_T$ 决定物理步长，曲率 $\kappa$ 使用户沿圆弧运动。
+\[
+ d_p=d_v/g_T,\qquad \Delta\theta_p=
+ \begin{cases}\Delta\theta_v/g_R & \text{原地转向}\\ \kappa d_p & \text{步行}\end{cases}
+\]
+实验统一采用 $g_T\in[0.86,1.26]$、$g_R\in[0.85,1.24]$、$|\kappa|\le 1/7.5$ rad/m。步长为 0.1 s，虚拟步行速度为 1.2 m/s，转向速度为 $\pi/2$ rad/s。
+\subt{1.3\quad 同步碰撞检测与重置}
+\begin{center}\begin{tikzpicture}
+\boxnode{2}{2}{ink}{读取所有用户位姿}
+\boxnode{7.5}{2}{ink}{计算增益与候选轨迹}
+\boxnode{13}{2}{ink}{同步检测碰撞}
+\boxnode{7.5}{0}{sea}{更新两空间的位姿}
+\boxnode{13}{0}{rust}{回退并重选朝向}
+\draw[link](4.15,2)--(5.35,2);\draw[link](9.65,2)--(10.85,2);
+\draw[link](13,1.4)--node[right]{\small 碰撞}(13,.6);
+\draw[link](11.6,1.4)--(11.6,1)--node[above]{\small 安全}(7.5,1)--(7.5,.6);
+\end{tikzpicture}\end{center}
+\captext{图 1\quad 单帧更新流程。所有用户共享同一时刻的状态，避免先更新的用户改变其他人的判断。}
+用户由半径 0.2 m 的圆盘表示。系统沿细分圆弧检查墙体和障碍，并根据相对运动检测帧内交会。发生碰撞时，保留原有虚拟进度，在身后枚举 72 个方向，选取可行距离最长的方向。连续接触只记一次重置。
+}
+\pagebody{2\quad 实现的控制器}{
+\subt{2.1\quad 五种控制器的引导目标}
+\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+方法 & 引导依据与实现要点\\\midrule
+S2C [1] & 以场地包围盒中心为目标。背向中心超过 $160^\circ$ 时改用侧向目标。\\
+S2O [1] & 沿中心轨道行走。轨道外选切点，轨道内比较左右 $60^\circ$ 的候选方向。\\
+P2R [2] & 叠加墙体、障碍与其他用户的排斥势，以中心差分估计负梯度并决定转向。\\
+ARC [3] & 比较两个空间前、左、右三条射线的可行距离，用前方距离比调节步长，用侧向差异调节曲率。\\
+APF-S2T [4] & 在 0.1 m 网格上用 72 条射线估计势场，筛选两个空间均可达且势场代价较低的目标。\\\bottomrule
+\end{tabularx}\subt{2.2\quad 从引导方向到控制增益}
+以 P2R 为例，控制器计算势场引导方向与当前朝向的夹角误差。以下代码节选自 \texttt{rdw\_sim/controllers.py} 的步行分支。
+\par\smallskip{\color{ink}\small\ttfamily \detokenize{side = math.pi if abs(error + math.pi) <= tolerance else error}\\\detokenize{curvature = (0.0 if abs(error) <= tolerance else}\\\hspace*{2em}\detokenize{math.copysign(1.0 / options["curvature_radius"], side))}\\\detokenize{return gain, 1.0, curvature}\par}\smallskip
+方向对齐时曲率为零，否则按偏差方向施加最大曲率。目标恰在正后方时统一逆时针转向。这个规则响应快，但目标在正前方两侧小幅摆动时，曲率也会在正负最大值间跳变。
+\subt{2.3\quad 相同场地中的轨迹差异}
+\input{baseline.tex}
+\captext{图 2\quad 14 m 见方的物理场地。实心圆为起点，空心方块为终点，橙色标记表示重置，灰块为障碍。每幅图上方给出重置次数。}
+在这个场景中，无重定向时重置 3 次，S2C 和 P2R 却各需 5 次。局部引导改变了用户绕过障碍后的朝向，也改变了下一段路线的可用空间。APF-S2T 只需重置 1 次。
+}
+\pagebody{3\quad 算法改进与创新点}{
+\subt{3.1\quad 连续曲率与短期预测}
+当目标进入正前或正后方的 $15^\circ$ 范围时，控制器暂时保持上一次的转向侧。每帧根据时间与物理步长限制曲率变化，避免在小步移动时急转。以秒和米计，单次变化上限取 $\min(0.4\Delta t,0.4\Delta s)$。
+在有障碍或同伴的场景中，每 0.3 s 比较未来 6 s 的候选圆弧。候选包括直行、左右半幅与满幅转向，以及上一次目标。优先选择净空大、预计接触晚且换向幅度小的轨迹。
+\par\medskip
+\subt{3.2\quad 在线选择控制器}
+默认使用 APF-S2T。步行时每隔 0.3 s，根据当前位置和历史观测，分别预测两种方法未来 4 s 的轨迹。每条轨迹采样 12 次，不读取后续虚拟路径点。
+\begin{center}\begin{tikzpicture}
+\boxnode{2}{4}{ink}{预测两条短弧}
+\boxnode{7.5}{4}{ink}{APF-S2T 有风险？}
+\boxnode{7.5}{2}{ink}{P2R 优势足够大？}
+\boxnode{7.5}{0}{sea}{本轮采用 P2R}
+\boxnode{13}{2}{sea}{采用 APF-S2T}
+\draw[link](4.15,4)--(5.35,4);
+\draw[link](7.5,3.4)--node[right]{是}(7.5,2.6);
+\draw[link](7.5,1.4)--node[right]{是}(7.5,.6);
+\draw[link](9.65,4)--node[above]{否}(13,4)--(13,2.6);
+\draw[link](9.65,2)--node[above]{否}(10.85,2);
+\end{tikzpicture}\end{center}
+\captext{图 3\quad 在线选择流程。预计发生碰撞或最小净空低于 0.75 m 时，进入第二步判断。}
+以 $t_c$ 表示首次预计接触时刻，未接触时取 $H=4$ s。对接触前的安全样本集合 $\mathcal S$，按表面净空 $c_i$ 计算效用
+\[
+ U=2t_c/H+\frac1{12}\sum_{i\in\mathcal S}\rdwclip(c_i/0.75,0,1).
+\]
+从 APF-S2T 切至 P2R 需要效用提高超过 0.16。已在使用 P2R 时，仅需超过 0.04 即可继续使用。不同的切换门槛可减少反复切换。
+\subt{3.3\quad 多人联合规划}
+借鉴多人预测式重定向研究 [5]，每人最多生成 10 条候选轨迹，包括原始 P2R 建议和平移增益与左转、直行、右转的组合。将未来 3 s 分为 8 段，逐段计算两个圆盘的同步最小间距。轨迹相交但到达时间不同的用户可以安全通过。
+\[
+ \min_{a_1,\ldots,a_N}\ \sum_i C_i(a_i)+\sum_{i<j}C_{ij}(P_i,P_j)
+\]
+单人代价 $C_i$ 衡量碰墙风险与控制变化。联合项 $C_{ij}$ 在两人表面间距小于 0.45 m 时增加惩罚，预计接触时加重惩罚。双人时枚举全部组合，三人及以上每层仅保留代价最低的 32 个组合。
+}
+\pagebody{4\quad 自行测试与结果分析}{
+\subt{4.1\quad 固定控制器与增益的影响}
+在开阔、狭长、凹形、内部障碍、双封闭和多人六类场地中，各选 4 个独立场景。每种方法使用相同的初始位姿、虚拟路线与重置规则，均完成全部 24 例，累计虚拟里程为 1322.35 m。
+\input{totals.tex}
+\captext{图 4\quad 重置总数，越少越好。各方法完成的虚拟里程相同。}
+APF-S2T 比 P2R 少重置 24 次，其中 14 次来自狭长场地（8 次对 22 次）。但在开阔场地，ARC 重置最少。APF-S2T 的平均仿真耗时也更高，每例约 11.12 s，P2R 约 0.40 s。
+\par
+平移增益决定同一虚拟距离占用多少物理空间。例如，走完虚拟的 1 m，$g_T$ 从 1 增至 1.26 时，物理步长由 1 m 缩至约 0.79 m。曲率决定路径弯曲程度。限制曲率变化可以减少换向时的突变，但也可能使避障转向滞后。
+\subt{4.2\quad 平滑控制与重置次数的权衡}
+我们用相邻成功步行帧的曲率差绝对值之和除以虚拟里程，得到段内波动指标 $V$。转向、拒绝和重置均中断累加序列。
+在 24 例主基准中，指数移动平均（EMA）使重置从 90 次增至 103 次，$V$ 从 0.0256 增至 0.0295。滤波会改变后续位置，进而改变控制器下一帧看到的势场。
+\input{signal.tex}
+\captext{图 5\quad 开发场景中的曲率指令。三行共用时间轴和纵轴范围，$K=1/7.5$ rad/m。空白表示未执行步行指令。}
+\input{trade.tex}
+\captext{图 6\quad 24 例中的重置次数与段内曲率波动。横轴局部放大，越靠左下越好。}
+连续控制将重置从 90 次增至 96 次。加入预测后降至 89 次，较原始 P2R 少 1 次，$V$ 却下降了 \textbf{61.0\%}。分场景看，预测版 6 胜、10 平、8 负，主要收益是减小波动。
+}
+\pagebody{4\quad 自行测试与结果分析（续）}{
+\subt{4.3\quad 在线切换的收益与代价}
+在 24 个主基准场景中，静态选择器每次都选 APF-S2T，共重置 66 次。短程试走后再选择需 76 次。即便事后为每条路线选取 P2R 和 APF-S2T 中较好的一种，也只能降到 63 次。我们因此把决策时机移到行走过程中。
+以下在另外 15 个场景中比较在线选择与固定方法。\par
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+方法 & 重置次数 & 总耗时（s） & 段内波动 $V$\\\midrule
+固定 P2R &37&2.31&0.0373\\
+固定 APF-S2T &35&89.62&0.0739\\
+固定预测曲率 &34&13.82&0.0083\\
+在线选择 &\textbf{31}&113.07&0.0762\\\bottomrule
+\end{tabular*}
+\par\medskip
+在 1993 次评估中，控制器仅切换 33 次。相比固定 APF-S2T，在线策略在两例多人交会中合计少重置 4 次，其余 13 例持平。总耗时增加 26.2\%，波动增加 3.1\%。若计算资源有限，固定预测曲率也值得考虑。\subt{4.4\quad 多人协同的消融实验}
+选取 7 个已有场景和 9 个新增径向交会场景。新增场景将 2、3、4 人分别置于距中心 2.5、3.5、4.5 m 的圆周上，令其穿过场地中心。三种方法均完成 16 例，重置按用户分别计数。
+\par\medskip
+\input{crossing.tex}
+\captext{图 7\quad 三人径向交会场景的局部放大。蓝、绿、紫分别表示三名用户，橙色标记表示重置。三幅图使用相同比例。}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+方法 & 用户间重置 & 墙体或障碍重置 & 合计\\\midrule
+P2R&8&21&29\\
+独立规划&10&21&31\\
+联合规划&\textbf{0}&19&\textbf{19}\\\bottomrule
+\end{tabular*}
+\par\medskip
+独立与联合规划仅相差联合评分项。启用后，总重置减少 12 次，其中 10 次来自用户间冲突。分场景比较，5 例改善，11 例持平。相比原始 P2R，联合规划少重置 34.5\%，但其中一个场景的静态重置由 2 次增至 3 次。
+}
+\pagebody{5\quad 补充验证与总结}{
+\subt{5.1\quad 平滑方法的留出测试}
+平滑专项实验包含 6 个开发场景和 14 个留出场景。只比较连续曲率与原始 P2R，新增 6 例的段内波动从 0.017768 降至 0.013615，重置总数均为 29 次，累计绝对转向量仍保留 97.58\%。
+\par\medskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}\toprule
+留出场景 & 数量 & 段内曲率波动降幅\\\midrule
+原有场景 & 8 & 16.53\%\\
+新增场景 & 6 & 23.37\%\\
+合并统计 & 14 & 19.67\%\\\bottomrule
+\end{tabular*}
+\par\medskip
+合并后略低于预设的 20\% 目标。这里检验连续控制本身，第 4.2 节的 61.0\% 则来自加入预测后的 24 例主基准。
+\subt{5.2\quad 重置规则与复现检查}
+另在 7 个场景中采用原算法的候选朝向，安全检查未通过时回退到统一策略。ARC 的重置保持 33 次，APF-S2T 从 29 次降至 27 次。该对照只改变朝向选择，未复现原论文的完整触发与动画过程。
+\par
+用当前源码重跑 24 个主基准场景和 6 个开发场景，每场景 10 种方法。300 次运行的完成状态、重置次数、虚拟里程和曲率总变差均与原记录一致。耗时沿用原实验记录。
+\subt{5.3\quad 结论与局限}
+在固定方法中，APF-S2T 的总重置最少。预测曲率的优势主要体现在控制连续性上，在线切换与联合规划的收益则集中在多人交会。实验使用固定路线和二维圆盘模型，尚不能据此判断真人舒适度。多人搜索保留的组合有限，也未验证长期让行是否公平。
+\subt{6\quad AI 使用说明}
+小组使用 ChatGPT 等工具检索候选论文，供成员筛选，并辅助代码实现与调试、构造和执行测试用例、记录测试与实验数据。报告撰写过程中，AI 还参与了初稿整理、图表绘制、文字精简和排版优化。
+\subt{参考文献}
+{\footnotesize\setlength{\parskip}{2pt}
+\input{refs.tex}}
+}
+\end{document}

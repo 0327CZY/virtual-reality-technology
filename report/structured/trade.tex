@@ -1,0 +1,16 @@
+\par\begingroup\centering\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\draw[rulegray](2,1) node[left,ink]{0.01}--(15,1);
+\draw[rulegray](2,2) node[left,ink]{0.02}--(15,2);
+\draw[rulegray](2,3) node[left,ink]{0.03}--(15,3);
+\draw[ink](2,3.2)--(2,.45)--(15,.45);\node at (.35,1.9){$V$};
+\node[below] at (2.000,0.450){88};
+\node[below] at (4.200,0.450){90};
+\node[below] at (6.400,0.450){92};
+\node[below] at (8.600,0.450){94};
+\node[below] at (10.800,0.450){96};
+\node[below] at (13.000,0.450){98};
+\node at (14.65,.15){重置次数};
+\fill[ink](4.200,2.561) circle(2.3pt) node[right=3pt]{P2R};
+\fill[rust](10.800,1.219) circle(2.3pt) node[right=3pt]{连续曲率};
+\fill[sea](3.100,0.999) circle(2.3pt) node[right=3pt]{预测曲率};
+\end{tikzpicture}\par\endgroup
